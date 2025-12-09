@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Support Engineer Home - Service Desk Application</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #eef2f3, #dfe9f3);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+        }
+        .greeting {
+            color: #fff;
+            font-weight: 600;
+            margin-right: 15px;
+        }
+
+        /* Poster card */
+        .poster-card {
+            width: 100%;
+            max-width: 700px;
+            background: #fff;
+            margin: 120px auto 50px; /* below navbar */
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .poster-card img {
+            max-width: 80%;
+            height: auto;
+            border-radius: 15px;
+            transition: transform 0.3s ease;
+        }
+
+        .poster-card img:hover {
+            transform: scale(1.02);
+        }
+
+        /* Navbar links style */
+        .nav-link {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top px-3">
+        <a class="navbar-brand" href="support-home.html">Service Desk Application</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link" href="guesttickets.html">Tickets</a></li>
+            </ul>
+
+            <span class="greeting" id="greeting">Hi, Support</span>
+            <a class="btn btn-outline-light" href="index.html">Logout</a>
+        </div>
+    </nav>
+
+    <!-- Poster Card -->
+    <div class="poster-card">
+        <img src="pic.png" alt="Service Desk Poster">
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- GREETING SCRIPT -->
+    <script>
+        const username = localStorage.getItem("username") || "Support";
+        document.getElementById("greeting").innerText = "Hi, " + username;
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guest Tickets - Service Desk</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f7fa;
+            padding-top: 70px;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+        }
+        .pagination button {
+            margin: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top px-3">
+    <a class="navbar-brand" href="#">Service Desk</a>
+    <div class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link active" href="guesttickets.html">Tickets</a></li>
+        </ul>
+        <span class="navbar-text" id="guestName">Hi, Guest</span>
+        <a class="btn btn-outline-light ms-3" href="index.html">Logout</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2 class="mb-4">Tickets</h2>
+
+    <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#createTicketModal">Create New Ticket</button>
+
+    <!-- Ticket Table -->
+    <div class="card p-3">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Created By</th>
+                <th>Assigned To</th>
+                <th>Status</th>
+                <th>Created On</th>
+                <th>View</th>
+            </tr>
+            </thead>
+            <tbody id="ticketTable"></tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div id="pagination" class="text-center"></div>
+    </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div class="modal fade" id="createTicketModal">
+    <div class="modal-dialog">
+        <div class="modal-content p-3">
+            <h4>Create Ticket</h4>
+
+            <label>Subject</label>
+            <input id="title" class="form-control mb-2">
+
+            <label>Priority</label>
+            <select id="priority" class="form-control mb-2"></select>
+
+            <label>Area</label>
+            <select id="area" class="form-control mb-2"></select>
+
+            <label>Description</label>
+            <textarea id="description" class="form-control mb-3"></textarea>
+
+            <div class="text-end">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success" onclick="createTicket()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Ticket Modal -->
+<div class="modal fade" id="viewTicketModal">
+    <div class="modal-dialog">
+        <div class="modal-content p-3">
+            <h4>Ticket Details</h4>
+
+            <div id="ticketDetails"></div>
+
+            <div class="text-end mt-2">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    let username = localStorage.getItem("username") || "GuestUser";
+    document.getElementById("guestName").innerText = "Hi, " + username;
+
+    let tickets = [];
+    let rowsPerPage = 3;
+    let currentPage = 1;
+
+    async function loadDropdowns() {
+        const pri = await fetch("http://localhost:5005/api/guest/priorities");
+        const areas = await fetch("http://localhost:5005/api/guest/areas");
+
+        const pr = await pri.json();
+        const ar = await areas.json();
+
+        let p = document.getElementById("priority");
+        let a = document.getElementById("area");
+
+        pr.forEach(x => p.innerHTML += `<option>${x.priorityName}</option>`);
+        ar.forEach(x => a.innerHTML += `<option>${x.areaName}</option>`);
+    }
+
+    async function loadTickets() {
+        const res = await fetch("http://localhost:5005/api/guest/tickets?username=" + username);
+        tickets = await res.json();
+        renderTable();
+    }
+
+    function renderTable() {
+        let tbody = document.getElementById("ticketTable");
+        tbody.innerHTML = "";
+
+        let start = (currentPage - 1) * rowsPerPage;
+        let end = start + rowsPerPage;
+        let paginated = tickets.slice(start, end);
+
+        paginated.forEach(t => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${t.title}</td>
+                    <td>${t.createdBy}</td>
+                    <td>${t.assignedTo || ""}</td>
+                    <td>${t.status}</td>
+                    <td>${t.createdDate}</td>
+                    <td><button class="btn btn-info btn-sm" onclick="viewTicket(${t.ticketId})">View</button></td>
+                </tr>
+            `;
+        });
+
+        renderPagination();
+    }
+
+    function renderPagination() {
+        let pages = Math.ceil(tickets.length / rowsPerPage);
+        let pagediv = document.getElementById("pagination");
+        pagediv.innerHTML = "";
+
+        for (let i = 1; i <= pages; i++) {
+            pagediv.innerHTML += `
+                <button class="btn btn-sm ${i === currentPage ? "btn-primary" : "btn-outline-primary"}"
+                        onclick="changePage(${i})">${i}</button>
+            `;
+        }
+    }
+
+    function changePage(p) {
+        currentPage = p;
+        renderTable();
+    }
+
+    async function createTicket() {
+        const body = {
+            title: document.getElementById("title").value,
+            priority: document.getElementById("priority").value,
+            area: document.getElementById("area").value,
+            description: document.getElementById("description").value,
+            createdBy: username
+        };
+
+        await fetch("http://localhost:5005/api/guest/ticket/create", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(body)
+        });
+
+        alert("Ticket Created!");
+        loadTickets();
+        document.querySelector("#createTicketModal .btn-secondary").click();
+    }
+
+    async function viewTicket(id) {
+        const res = await fetch("http://localhost:5005/api/guest/ticket/" + id);
+        const t = await res.json();
+
+        let div = document.getElementById("ticketDetails");
+        div.innerHTML = `
+            <p><strong>Title:</strong> ${t.title}</p>
+            <p><strong>Description:</strong> ${t.description}</p>
+            <p><strong>Priority:</strong> ${t.priority}</p>
+            <p><strong>Area:</strong> ${t.area}</p>
+            <p><strong>Status:</strong> ${t.status}</p>
+            <p><strong>Assigned To:</strong> ${t.assignedTo || ""}</p>
+            <p><strong>Created By:</strong> ${t.createdBy}</p>
+            <p><strong>Created Date:</strong> ${t.createdDate}</p>
+        `;
+
+        new bootstrap.Modal(document.getElementById("viewTicketModal")).show();
+    }
+
+    loadDropdowns();
+    loadTickets();
+</script>
+
+</body>
+</html>

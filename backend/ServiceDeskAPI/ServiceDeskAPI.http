@@ -1,0 +1,6 @@
+@ServiceDeskAPI_HostAddress = http://localhost:5005
+
+GET {{ServiceDeskAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

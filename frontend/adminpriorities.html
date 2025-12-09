@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage Priorities - Admin</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: #f7f9fb;
+            padding-top: 70px;
+        }
+        .container-box {
+            max-width: 850px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        #priorityModal .modal-content {
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top px-3">
+    <a class="navbar-brand" href="dashboard.html">Service Desk</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" href="admindashboard.html">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="admintickets.html">Tickets</a></li>
+            <li class="nav-item"><a class="nav-link" href="adminareas.html">Areas</a></li>
+            <li class="nav-item"><a class="nav-link active" href="adminpriorities.html">Priorities</a></li>
+            <li class="nav-item"><a class="nav-link" href="adminticket-statuses.html">Ticket Statuses</a></li>
+            <li class="nav-item"><a class="nav-link" href="adminusers.html">Users</a></li>
+        </ul>
+        <span class="navbar-text">Hi, Admin</span>
+        <a class="btn btn-outline-light ms-3" href="index.html">Logout</a>
+    </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="container-box mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Manage Priorities</h2>
+        <button class="btn btn-primary" onclick="openAddModal()">Add New Priority</button>
+    </div>
+
+    <!-- Priorities Table -->
+    <table class="table table-bordered table-striped text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>Priority ID</th>
+                <th>Priority Name</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="priorityTableBody">
+            <!-- Dynamic Rows -->
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL (Add / Edit Priority) -->
+<div class="modal fade" id="priorityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Add Priority</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Priority Name</label>
+                <input type="text" id="priorityName" class="form-control">
+                <input type="hidden" id="editPriorityId">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success" onclick="savePriority()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+const API = "http://localhost:5005/api/admin/priorities";
+let modal = new bootstrap.Modal(document.getElementById("priorityModal"));
+
+// Load Priorities
+async function loadPriorities() {
+    try {
+        const response = await fetch(API);
+        if (!response.ok) throw new Error("Network error");
+
+        const data = await response.json();
+        let table = "";
+
+        data.forEach(p => {
+            const id = p.priorityId;
+            const name = p.priorityName;
+            const safeName = name.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+
+            table += `
+                <tr>
+                    <td>${id}</td>
+                    <td>${name}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="openEditModal(${id}, '${safeName}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deletePriority(${id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("priorityTableBody").innerHTML = table;
+    } catch (err) {
+        console.error(err);
+        alert("Failed to load priorities from server.");
+    }
+}
+
+// Open Add Modal
+function openAddModal() {
+    document.getElementById("modalTitle").innerText = "Add Priority";
+    document.getElementById("priorityName").value = "";
+    document.getElementById("editPriorityId").value = "";
+    modal.show();
+}
+
+// Open Edit Modal
+function openEditModal(id, name) {
+    document.getElementById("modalTitle").innerText = "Edit Priority";
+    document.getElementById("priorityName").value = name;
+    document.getElementById("editPriorityId").value = id;
+    modal.show();
+}
+
+// Save Priority (Add/Update)
+async function savePriority() {
+    const name = document.getElementById("priorityName").value.trim();
+    const id = document.getElementById("editPriorityId").value;
+
+    if (!name) { alert("Priority name cannot be empty."); return; }
+
+    const method = id ? "PUT" : "POST";
+    const url = id ? `${API}/${id}` : API;
+
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ priorityName: name })
+        });
+
+        if (!response.ok) throw new Error("Server error");
+
+        modal.hide();
+        loadPriorities();
+    } catch (err) {
+        console.error(err);
+        alert("Failed to save priority.");
+    }
+}
+
+// Delete Priority
+async function deletePriority(id) {
+    if (!confirm("Are you sure you want to delete this priority?")) return;
+    try {
+        const response = await fetch(`${API}/${id}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Server error");
+        loadPriorities();
+    } catch (err) {
+        console.error(err);
+        alert("Failed to delete priority.");
+    }
+}
+
+window.onload = loadPriorities;
+</script>
+
+</body>
+</html>

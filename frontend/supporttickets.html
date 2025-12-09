@@ -1,0 +1,195 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support Engineer Tickets</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { padding-top:70px; background:#f5f7fa; }
+.card { border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.1); }
+.pagination button { margin:2px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top px-3">
+    <a class="navbar-brand" href="#">Service Desk</a>
+    <div class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link active" href="#">Tickets</a></li>
+        </ul>
+        <span class="navbar-text" id="supportName">Hi, Support</span>
+        <a class="btn btn-outline-light ms-3" href="index.html">Logout</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2 class="mb-4">Tickets</h2>
+    <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#createTicketModal">Create New Ticket</button>
+    <div class="card p-3">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Created By</th>
+                    <th>Status</th>
+                    <th>Created On</th>
+                    <th>Edit</th>
+                </tr>
+            </thead>
+            <tbody id="ticketTable"></tbody>
+        </table>
+        <div id="pagination" class="text-center"></div>
+    </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div class="modal fade" id="createTicketModal">
+  <div class="modal-dialog">
+    <div class="modal-content p-3">
+      <h5>Create Ticket</h5>
+      <label>Title</label><input class="form-control mb-2" id="createTitle">
+      <label>Description</label><textarea class="form-control mb-2" id="createDescription"></textarea>
+      <label>Internal Comments</label><textarea class="form-control mb-2" id="createComments"></textarea>
+      <label>Priority</label><select class="form-select mb-2" id="createPriority"></select>
+      <label>Area</label><select class="form-select mb-2" id="createArea"></select>
+      <div class="text-end">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success" onclick="createTicket()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Ticket Modal -->
+<div class="modal fade" id="editTicketModal">
+  <div class="modal-dialog">
+    <div class="modal-content p-3">
+      <h5>Edit Ticket</h5>
+      <input type="hidden" id="editTicketId">
+      <label>Title</label><input class="form-control mb-2" id="editTitle">
+      <label>Description</label><textarea class="form-control mb-2" id="editDescription"></textarea>
+      <label>Internal Comments</label><textarea class="form-control mb-2" id="editComments"></textarea>
+      <label>Priority</label><select class="form-select mb-2" id="editPriority"></select>
+      <label>Area</label><select class="form-select mb-2" id="editArea"></select>
+      <label>Status</label><select class="form-select mb-2" id="editStatus">
+        <option>Not Assigned</option>
+        <option>In Progress</option>
+        <option>Completed</option>
+      </select>
+      <div class="text-end">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success" onclick="updateTicket()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let username = localStorage.getItem("username") || "SupportUser";
+document.getElementById("supportName").innerText = "Hi, " + username;
+
+const apiBase = "http://localhost:5005/api/support";
+let tickets=[], currentPage=1, rowsPerPage=2;
+
+async function loadTickets(){
+    const res = await fetch(`${apiBase}/tickets?username=${username}&page=${currentPage}&pageSize=${rowsPerPage}`);
+    const data = await res.json();
+    tickets = data.tickets;
+    renderTable();
+    renderPagination(data.totalCount);
+}
+
+function renderTable(){
+    let tbody = document.getElementById("ticketTable");
+    tbody.innerHTML = "";
+    tickets.forEach(t=>{
+        tbody.innerHTML += `<tr>
+            <td>${t.title}</td>
+            <td>${t.createdBy}</td>
+            <td>${t.status}</td>
+            <td>${t.createdDate}</td>
+            <td><button class="btn btn-info btn-sm" onclick="openEdit(${t.ticketId})">Edit</button></td>
+        </tr>`;
+    });
+}
+
+function renderPagination(total){
+    let pages = Math.ceil(total/rowsPerPage);
+    let html="";
+    for(let i=1;i<=pages;i++){
+        html += `<button class="btn btn-sm ${i===currentPage?'btn-primary':'btn-outline-primary'} mx-1" onclick="gotoPage(${i})">${i}</button>`;
+    }
+    document.getElementById("pagination").innerHTML = html;
+}
+
+function gotoPage(p){ currentPage=p; loadTickets(); }
+
+async function loadDropdowns(selectId, api){
+    const res = await fetch(api);
+    const data = await res.json();
+    let sel=document.getElementById(selectId);
+    sel.innerHTML="";
+    data.forEach(d=>sel.innerHTML += `<option>${d.name}</option>`);
+}
+
+async function createTicket(){
+    const payload={
+        Title: document.getElementById("createTitle").value,
+        Description: document.getElementById("createDescription").value,
+        InternalComments: document.getElementById("createComments").value,
+        Priority: document.getElementById("createPriority").value,
+        Area: document.getElementById("createArea").value
+    };
+    await fetch(`${apiBase}/ticket/create?username=${username}`,{
+        method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    });
+    bootstrap.Modal.getInstance(document.getElementById("createTicketModal")).hide();
+    loadTickets();
+}
+
+async function openEdit(id){
+    const res = await fetch(`${apiBase}/ticket/${id}`);
+    const t = await res.json();
+    document.getElementById("editTicketId").value = t.ticketId;
+    document.getElementById("editTitle").value = t.title;
+    document.getElementById("editDescription").value = t.description;
+    document.getElementById("editComments").value = t.internalComments;
+    await loadDropdowns("editPriority", `${apiBase}/priorities`);
+    document.getElementById("editPriority").value = t.priority;
+    await loadDropdowns("editArea", `${apiBase}/areas`);
+    document.getElementById("editArea").value = t.area;
+    document.getElementById("editStatus").value = t.status;
+    new bootstrap.Modal(document.getElementById("editTicketModal")).show();
+}
+
+async function updateTicket(){
+    const payload={
+        TicketId: document.getElementById("editTicketId").value,
+        Title: document.getElementById("editTitle").value,
+        Description: document.getElementById("editDescription").value,
+        InternalComments: document.getElementById("editComments").value,
+        Priority: document.getElementById("editPriority").value,
+        Area: document.getElementById("editArea").value,
+        Status: document.getElementById("editStatus").value
+    };
+    await fetch(`${apiBase}/ticket/update`,{
+        method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    });
+    bootstrap.Modal.getInstance(document.getElementById("editTicketModal")).hide();
+    loadTickets();
+}
+
+window.onload = async ()=>{
+    await loadTickets();
+    await loadDropdowns("createPriority", `${apiBase}/priorities`);
+    await loadDropdowns("createArea", `${apiBase}/areas`);
+};
+</script>
+</body>
+</html>

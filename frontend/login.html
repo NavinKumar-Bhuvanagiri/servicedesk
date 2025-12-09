@@ -1,0 +1,157 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Service Desk Application</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            height: 100vh;
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #dceaff, #f1f7ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Login Card */
+        .login-card {
+            width: 100%;
+            max-width: 500px;
+            background: #fff;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            transition: 0.3s ease;
+        }
+
+        .login-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .login-card h3 {
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .login-card p {
+            text-align: center;
+            color: #555;
+            margin-bottom: 30px;
+        }
+
+        .form-control {
+            height: 50px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .btn-login {
+            width: 100%;
+            height: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border-radius: 12px;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            display: none;
+            text-align: center;
+        }
+
+        /* Navbar */
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top px-3">
+        <a class="navbar-brand" href="index.html">Service Desk Application</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+                <li class="nav-item"><a class="nav-link active" href="login.html">Login</a></li>
+                <li class="nav-item"><a class="nav-link" href="registration.html">Register</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- LOGIN CARD -->
+    <div class="login-card">
+        <h3>Login to Service Desk</h3>
+        <p>Enter your credentials to continue</p>
+
+        <div id="error" class="error-message">Invalid username or password</div>
+
+        <form id="loginForm">
+            <input type="text" id="username" class="form-control" placeholder="Username" required>
+            <input type="password" id="password" class="form-control" placeholder="Password" required>
+            <button type="submit" class="btn btn-primary btn-login mt-2">Login</button>
+        </form>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- LOGIN SCRIPT -->
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value.trim();
+            const errorBox = document.getElementById("error");
+            errorBox.style.display = "none";
+
+            try {
+                const response = await fetch("http://localhost:5005/api/user/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorBox.innerText = data.message || "Invalid login";
+                    errorBox.style.display = "block";
+                    return;
+                }
+
+                localStorage.setItem("username", data.username);
+                localStorage.setItem("role", data.role);
+
+                if (data.role === "Admin") window.location.href = "admin-home.html";
+                else if (data.role === "Guest") window.location.href = "guest-home.html";
+                else if (data.role === "SupportEngineer") window.location.href = "support-home.html";
+                else {
+                    errorBox.innerText = "Unknown role!";
+                    errorBox.style.display = "block";
+                }
+            } catch (err) {
+                errorBox.innerText = "Server not reachable!";
+                errorBox.style.display = "block";
+            }
+        });
+    </script>
+
+</body>
+</html>

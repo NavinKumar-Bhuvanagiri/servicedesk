@@ -1,0 +1,226 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard — Service Desk</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1: #eef2f3;
+      --bg2: #dfe9f3;
+      --card-radius: 14px;
+    }
+
+    body{
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      min-height: 100vh;
+      padding-top: 72px; /* space for fixed navbar */
+      color: #222;
+    }
+
+    /* Navbar tweaks */
+    .navbar-brand { font-weight: 700; font-size: 1.25rem; letter-spacing: .2px; }
+    .navbar .nav-link { padding: .6rem 1rem; }
+    .navbar .nav-link.active { background: rgba(255,255,255,0.06); border-radius: 6px; }
+
+    /* Container */
+    .dashboard-wrap {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 18px;
+    }
+
+    .page-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-align: center;
+      color: #0f172a;
+    }
+
+    /* Grid of cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px){
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px){
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--card-radius);
+      padding: 20px;
+      box-shadow: 0 8px 22px rgba(12, 38, 63, 0.08);
+      display:flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(12,38,63,0.12); }
+
+    .stat-icon {
+      flex: 0 0 64px;
+      height: 64px;
+      border-radius: 12px;
+      display:grid;
+      place-items:center;
+      color: white;
+      font-weight:700;
+      font-size:1.25rem;
+    }
+
+    .stat-body { flex:1; }
+    .stat-number { font-size: 2.1rem; font-weight: 800; line-height:1; }
+    .stat-label { margin-top:4px; font-weight:600; color: #374151; }
+
+    /* colors */
+    .bg-primary-card { background: linear-gradient(180deg,#0ea5e9,#0284c7); }
+    .bg-warning-card { background: linear-gradient(180deg,#fbbf24,#f59e0b); }
+    .bg-info-card    { background: linear-gradient(180deg,#60a5fa,#3b82f6); }
+    .bg-success-card { background: linear-gradient(180deg,#34d399,#10b981); }
+    .bg-secondary-card { background: linear-gradient(180deg,#94a3b8,#64748b); }
+
+    /* footer hint */
+    .hint { text-align:center; margin-top:18px; color:#475569; font-size:.95rem; }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR (same across all admin pages) -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+    <div class="container-fluid px-3">
+      <a class="navbar-brand" href="admindashboard.html">Service Desk</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link active" href="admindashboard.html">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="admintickets.html">Tickets</a></li>
+          <li class="nav-item"><a class="nav-link" href="adminareas.html">Areas</a></li>
+          <li class="nav-item"><a class="nav-link" href="adminpriorities.html">Priorities</a></li>
+          <li class="nav-item"><a class="nav-link" href="adminticket-statuses.html">Ticket Statuses</a></li>
+          <li class="nav-item"><a class="nav-link" href="adminusers.html">Users</a></li>
+        </ul>
+
+        <span class="navbar-text text-white me-3">Hi, Admin</span>
+        <a class="btn btn-outline-light" href="index.html">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Dashboard content -->
+  <main class="dashboard-wrap">
+
+    <div class="page-title">Service Desk — Dashboard</div>
+
+    <div class="stats-grid">
+      <!-- Not Assigned -->
+      <div class="stat-card">
+        <div class="stat-icon bg-primary-card">NA</div>
+        <div class="stat-body">
+          <div id="cardNotAssigned" class="stat-number">—</div>
+          <div class="stat-label">Not Assigned</div>
+        </div>
+      </div>
+
+      <!-- In Progress -->
+      <div class="stat-card">
+        <div class="stat-icon bg-warning-card">IP</div>
+        <div class="stat-body">
+          <div id="cardInProgress" class="stat-number">—</div>
+          <div class="stat-label">In Progress</div>
+        </div>
+      </div>
+
+      <!-- On Hold -->
+      <div class="stat-card">
+        <div class="stat-icon bg-info-card">OH</div>
+        <div class="stat-body">
+          <div id="cardOnHold" class="stat-number">—</div>
+          <div class="stat-label">On Hold</div>
+        </div>
+      </div>
+
+      <!-- Closed -->
+      <div class="stat-card">
+        <div class="stat-icon bg-success-card">CL</div>
+        <div class="stat-body">
+          <div id="cardClosed" class="stat-number">—</div>
+          <div class="stat-label">Closed</div>
+        </div>
+      </div>
+
+      <!-- Total Tickets -->
+      <div class="stat-card">
+        <div class="stat-icon bg-secondary-card">TT</div>
+        <div class="stat-body">
+          <div id="cardTotal" class="stat-number">—</div>
+          <div class="stat-label">Total Tickets</div>
+        </div>
+      </div>
+    </div>
+
+    
+  </main>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Dashboard fetch script -->
+  <script>
+    async function fetchDashboardSummary() {
+      const url = "http://localhost:5005/api/admin/dashboard"; // change if your backend runs on different port
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+
+        const json = await res.json();
+
+        // expecting keys: totalTickets, notAssigned, inProgress, onHold, closed
+        // be case-sensitive exactly as returned by backend
+        const total = (typeof json.totalTickets !== 'undefined') ? json.totalTickets : (json.TotalTickets ?? null);
+        const notAssigned = (typeof json.notAssigned !== 'undefined') ? json.notAssigned : (json.NewTickets ?? null);
+        const inProgress = (typeof json.inProgress !== 'undefined') ? json.inProgress : (json.InProgress ?? null);
+        const onHold = (typeof json.onHold !== 'undefined') ? json.onHold : (json.OnHold ?? null);
+        const closed = (typeof json.closed !== 'undefined') ? json.closed : (json.Closed ?? null);
+
+        // render — if a value is null/undefined show 0 to avoid "undefined" text
+        document.getElementById('cardTotal').innerText = (total ?? 0);
+        document.getElementById('cardNotAssigned').innerText = (notAssigned ?? 0);
+        document.getElementById('cardInProgress').innerText = (inProgress ?? 0);
+        document.getElementById('cardOnHold').innerText = (onHold ?? 0);
+        document.getElementById('cardClosed').innerText = (closed ?? 0);
+
+      } catch (err) {
+        console.error("Failed to fetch dashboard summary:", err);
+        // show friendly fallback
+        document.getElementById('cardTotal').innerText = '0';
+        document.getElementById('cardNotAssigned').innerText = '0';
+        document.getElementById('cardInProgress').innerText = '0';
+        document.getElementById('cardOnHold').innerText = '0';
+        document.getElementById('cardClosed').innerText = '0';
+        // optionally notify user:
+        // alert("Could not load dashboard. See console for details.");
+      }
+    }
+
+    // load once page ready
+    window.addEventListener('load', fetchDashboardSummary);
+  </script>
+</body>
+</html>
